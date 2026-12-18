@@ -1,39 +1,83 @@
+
 const express = require("express");
-const cars = require("../data/cars");
+const pool = require("../config/database");
 
 const router = express.Router();
 
-// GET /api/cars - return all cars, with optional brand filtering.
-router.get("/", (req, res) => {
-  const { brand } = req.query;
+// GET /api/cars - Fetch all cars, with optional brand filtering.
+router.get("/", async (req, res, next) => {
+  try {
+    const { brand } = req.query;
 
-  const results = brand
-    ? cars.filter((car) =>
-        car.brand.toLowerCase().includes(String(brand).toLowerCase())
-      )
-    : cars;
+    let query = `
+      SELECT
+        id,
+        brand,
+        model,
+        year,
+        price::float8 AS price,
+        fuel_type AS "fuelType",
+        transmission,
+        body_type AS "bodyType"
+      FROM cars
+    `;
 
-  res.status(200).json({
-    count: results.length,
-    data: results
-  });
+    const values = [];
+
+    if (brand) {
+      query += ` WHERE brand ILIKE $1`;
+      values.push(`%${brand}%`);
+    }
+
+    const result = await pool.query(query, values);
+
+    res.status(200).json({
+      count: result.rows.length,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
-// GET /api/cars/:id - return one car.
-router.get("/:id", (req, res) => {
-  const id = Number(req.params.id);
+// GET /api/cars/:id - Fetch one car.
+router.get("/:id", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
 
-  if (!Number.isInteger(id) || id < 1) {
-    return res.status(400).json({ message: "Car ID must be a positive integer" });
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({
+        message: "Car ID must be a positive integer"
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT
+        id,
+        brand,
+        model,
+        year,
+        price::float8 AS price,
+        fuel_type AS "fuelType",
+        transmission,
+        body_type AS "bodyType"
+       FROM cars
+       WHERE id = $1`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Car not found"
+      });
+    }
+
+    return res.status(200).json({
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
   }
-
-  const car = cars.find((item) => item.id === id);
-
-  if (!car) {
-    return res.status(404).json({ message: "Car not found" });
-  }
-
-  return res.status(200).json({ data: car });
 });
 
 module.exports = router;
