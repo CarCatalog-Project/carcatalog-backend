@@ -1,12 +1,12 @@
 
 services:
   backend:
-    build: .
+    image: ghcr.io/carcatalog-project/carcatalog-backend:develop
     container_name: carcatalog-api
     ports:
       - "3001:3001"
     environment:
-      DATABASE_URL: ${DATABASE_URL}
+      DATABASE_URL: postgres://carcatalog:Vinay%40123@database:5432/carcatalog
     depends_on:
       database:
         condition: service_healthy

@@ -4,7 +4,7 @@ const pool = require("../config/database");
 
 const router = express.Router();
 
-// GET /api/cars - Fetch all cars, with optional brand filtering.
+// GET /api/cars - Fetch all cars
 router.get("/", async (req, res, next) => {
   try {
     const { brand } = req.query;
@@ -18,7 +18,8 @@ router.get("/", async (req, res, next) => {
         price::float8 AS price,
         fuel_type AS "fuelType",
         transmission,
-        body_type AS "bodyType"
+        body_type AS "bodyType",
+        image_url AS "imageUrl"
       FROM cars
     `;
 
@@ -28,6 +29,8 @@ router.get("/", async (req, res, next) => {
       query += ` WHERE brand ILIKE $1`;
       values.push(`%${brand}%`);
     }
+
+    query += ` ORDER BY id ASC`;
 
     const result = await pool.query(query, values);
 
@@ -40,7 +43,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-// GET /api/cars/:id - Fetch one car.
+// GET /api/cars/:id - Fetch one car
 router.get("/:id", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -60,7 +63,8 @@ router.get("/:id", async (req, res, next) => {
         price::float8 AS price,
         fuel_type AS "fuelType",
         transmission,
-        body_type AS "bodyType"
+        body_type AS "bodyType",
+        image_url AS "imageUrl"
        FROM cars
        WHERE id = $1`,
       [id]
