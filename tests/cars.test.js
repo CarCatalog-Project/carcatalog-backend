@@ -18,15 +18,34 @@ describe("CarCatalog API", () => {
         price NUMERIC(12, 2) NOT NULL,
         fuel_type VARCHAR(50),
         transmission VARCHAR(50),
-        body_type VARCHAR(50)
+        body_type VARCHAR(50),
+        image_url TEXT
       )
     `);
 
     await pool.query(`
-      INSERT INTO cars (brand, model, year, price, fuel_type, transmission, body_type)
-      SELECT 'Hyundai', 'Creta', 2025, 1500000, 'Petrol', 'Automatic', 'SUV'
+      INSERT INTO cars (
+        brand,
+        model,
+        year,
+        price,
+        fuel_type,
+        transmission,
+        body_type
+      )
+      SELECT
+        'Hyundai',
+        'Creta',
+        2025,
+        1500000,
+        'Petrol',
+        'Automatic',
+        'SUV'
       WHERE NOT EXISTS (
-        SELECT 1 FROM cars WHERE brand = 'Hyundai' AND model = 'Creta'
+        SELECT 1
+        FROM cars
+        WHERE brand = 'Hyundai'
+        AND model = 'Creta'
       )
     `);
   });
@@ -54,9 +73,9 @@ describe("CarCatalog API", () => {
     const response = await request(app).get("/api/cars?brand=hyundai");
 
     expect(response.statusCode).toBe(200);
-    expect(response.body.data.some(
-      (car) => car.brand === "Hyundai"
-    )).toBe(true);
+    expect(
+      response.body.data.some((car) => car.brand === "Hyundai")
+    ).toBe(true);
   });
 
   test("GET /api/cars/1 returns a car", async () => {
